@@ -33,11 +33,13 @@ Where to run it:
 - Claude Code, or any shell on the user's own machine: run it there.
 - A cloud sandbox (for example the Claude app): its network usually blocks Google. If you have a tool that runs commands on the user's computer, copy the script there, set `GEMINI_CONSULT_DIR` to a writable folder, and run it there. If not, tell the user in one line that this skill needs Claude Code or a connection to their computer, and stop.
 
+How it reaches Gemini: a Gemini API key (`GEMINI_API_KEY`), or a Google CLI installed and signed in: Antigravity CLI (`agy`), which is what personal Google accounts (free, Google AI Pro, Ultra) use now, or the older Gemini CLI (`gemini`), which since June 2026 only works with a paid API key or a Code Assist Standard/Enterprise license. An API key wins when both exist; force the CLI with `--backend cli`.
+
 Then run `python3 ask_gemini.py --check` (on Windows: `python` or `py`).
 - `backend=api` or `backend=cli`: ready.
-- `backend=NONE`: ask the user to do one of these themselves: create a key at https://aistudio.google.com/apikey and set it as the `GEMINI_API_KEY` environment variable (or save it in `~/.gemini_api_key`); or install the Gemini CLI (`npm install -g @google/gemini-cli`, then run `gemini` once to sign in). Never ask them to paste the key into the chat, and never print it.
+- `backend=NONE`: ask the user to do one of these themselves: create a key at https://aistudio.google.com/apikey and set it as the `GEMINI_API_KEY` environment variable (or save it in `~/.gemini_api_key`); or install Antigravity CLI (Windows PowerShell: `irm https://antigravity.google/cli/install.ps1 | iex`; macOS/Linux: `curl -fsSL https://antigravity.google/cli/install.sh | bash`), then run `agy` once and sign in with the Google account they want to use (their Pro account, if they have one). Never ask them to paste the key into the chat, and never print it.
 
-The API backend defaults to `gemini-4-argon` and falls back to `gemini-3.8-flash` if the first is not available on the user's key. `--list-models` shows what the key can use; pass one with `-m` or set `GEMINI_MODEL`.
+The API backend defaults to `gemini-4-argon` and falls back to `gemini-3.8-flash` if the first is not available on the user's key (free-tier keys cannot use Argon). With the CLI backend, `-m` is ignored: the CLI uses the model picked in it (`/model` in `agy`), or `GEMINI_CLI_MODEL` if set. `--list-models` shows what the key can use; pass one with `-m` or set `GEMINI_MODEL`.
 
 Every message goes through a file you write with your file tool (this avoids shell quoting and encoding problems):
 
@@ -165,9 +167,9 @@ No consensus (round limit, stall or a judgment call):
 
 - Server errors and rate limits are retried inside the script. If a call still fails, retry it once yourself.
 - Model or quota errors: retry with `-m gemini-3.8-flash`, or check `--list-models`.
-- Network errors: see Setup. CLI sign-in errors: ask the user to run `gemini` once to sign in.
+- Network errors: see Setup. CLI sign-in errors: ask the user to run `agy` once and sign in (to switch accounts: `/logout`, `/exit`, then `agy` again). If the error says "This client is no longer supported for Gemini Code Assist for individuals", the old `gemini` CLI is being used with a personal account: have them install and sign in to `agy`, which the script prefers when both are installed.
 - After two failed calls in a row, stop calling Gemini. Finish the task yourself and label the result plainly as not checked with Gemini. Never present your own self-critique as Gemini's second opinion.
 
 ## 8. Script reference
 
-`ask_gemini.py` options: `-i FILE` message from a UTF-8 file (or message text as an argument, or stdin), `-s NAME` session, `--new` restart it, `-f FILE` attach a file (repeatable), `-m MODEL`, `--backend api|cli`, `--system TEXT` replace Gemini's instructions, `--show`, `--list-models`, `--check`. Sessions are saved in `~/.gemini-consult/sessions/` (override with `GEMINI_CONSULT_DIR`). The CLI backend runs `gemini` in an empty temporary folder without auto-approval, so it cannot touch the user's files.
+`ask_gemini.py` options: `-i FILE` message from a UTF-8 file (or message text as an argument, or stdin), `-s NAME` session, `--new` restart it, `-f FILE` attach a file (repeatable), `-m MODEL`, `--backend api|cli`, `--system TEXT` replace Gemini's instructions, `--show`, `--list-models`, `--check`. Sessions are saved in `~/.gemini-consult/sessions/` (override with `GEMINI_CONSULT_DIR`). The CLI backend prefers `agy` and falls back to `gemini`. It runs the CLI in an empty temporary folder, so it cannot see the user's files: `gemini` gets the conversation on stdin without auto-approval; `agy -p` ignores stdin, so the conversation is written to `conversation.md` in that folder and `agy` runs with `--sandbox` and reads it from there. `GEMINI_CLI_MODEL` picks the CLI's model.
