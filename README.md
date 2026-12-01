@@ -69,7 +69,7 @@ New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
 Copy-Item -Recurse -Force claude-gemini-debate\consult-gemini "$HOME\.claude\skills\"
 ```
 
-**No Git?** Download [consult-gemini.zip](https://github.com/mohmadAyman75/claude-gemini-debate/releases/latest/download/consult-gemini.zip), unzip it, and move the `consult-gemini` folder into `~/.claude/skills/` (on Windows: `C:\Users\<your-name>\.claude\skills\`).
+**No Git?** Download [consult-gemini.zip](https://github.com/mohmadAyman75/claude-gemini-debate/raw/main/consult-gemini.zip), unzip it, and move the `consult-gemini` folder into `~/.claude/skills/` (on Windows: `C:\Users\<your-name>\.claude\skills\`).
 
 You should end up with `~/.claude/skills/consult-gemini/SKILL.md`.
 
@@ -157,7 +157,7 @@ Example: `/consult-gemini --quick review my README`
 
 ## Use it in the Claude app
 
-1. Download [consult-gemini.zip](https://github.com/mohmadAyman75/claude-gemini-debate/releases/latest/download/consult-gemini.zip). Don't unzip it.
+1. Download [consult-gemini.zip](https://github.com/mohmadAyman75/claude-gemini-debate/raw/main/consult-gemini.zip). Don't unzip it.
 2. In Claude, open **Settings → Capabilities** and turn on **Code execution and file creation** (newer layouts call it **Create and edit files**).
 3. Open **Customize → Skills**, click **+**, then **Create skill → Upload a skill**, and choose the ZIP.
 
