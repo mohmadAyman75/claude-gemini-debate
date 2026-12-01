@@ -2,7 +2,8 @@
 """Send a message to Gemini inside a saved multi-turn session and print its reply.
 
 Backends: the Gemini API (GEMINI_API_KEY / GOOGLE_API_KEY / ~/.gemini_api_key)
-or, if no key is set, the Gemini CLI (`gemini`) on PATH. Python stdlib only.
+or, if no key is set, a Google CLI on PATH: Antigravity CLI (`agy`, preferred) or the older
+Gemini CLI (`gemini`). Python stdlib only.
 """
 import argparse, datetime, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
 import urllib.error, urllib.request
@@ -85,16 +86,29 @@ def call_cli(sess, exe):
     lines = [f"[Instructions for you, Gemini]\n{sess['system']}\n", "[Conversation so far]"]
     for t in sess["history"]:
         lines.append(f"--- {'CLAUDE' if t['role'] == 'user' else 'GEMINI (you)'} ---\n{t['text']}\n")
-    cmd = [exe, "-p", "Reply as GEMINI to the latest CLAUDE message in the conversation above. "
-                      "Output only your reply."]
-    if os.environ.get("GEMINI_CLI_MODEL"):
-        cmd += ["-m", os.environ["GEMINI_CLI_MODEL"]]
+    convo, model = "\n".join(lines), os.environ.get("GEMINI_CLI_MODEL")
+    is_agy = pathlib.Path(exe).stem.lower() == "agy"
     with tempfile.TemporaryDirectory() as tmp:  # empty cwd: the CLI sees only what we send
-        r = subprocess.run(cmd, input="\n".join(lines), capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", cwd=tmp, timeout=900)
+        if is_agy:  # agy -p ignores stdin, so hand the conversation over as a file
+            pathlib.Path(tmp, "conversation.md").write_text(convo, encoding="utf-8")
+            cmd = [exe, "--sandbox", "-p",
+                   "Read the file conversation.md in the current folder. Reply as GEMINI to the latest "
+                   "CLAUDE message in it. Do not create, edit or run anything. Output only your reply."]
+            if model:
+                cmd += ["--model", model]
+            io = {"stdin": subprocess.DEVNULL}
+        else:
+            cmd = [exe, "-p", "Reply as GEMINI to the latest CLAUDE message in the conversation above. "
+                              "Output only your reply."]
+            if model:
+                cmd += ["-m", model]
+            io = {"input": convo}
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", cwd=tmp, timeout=900, **io)
+    name = "antigravity-cli" if is_agy else "gemini-cli"
     if r.returncode != 0 or not r.stdout.strip():
-        die(f"gemini CLI failed (exit {r.returncode}): {r.stderr.strip()[-800:]}")
-    return r.stdout.strip(), "gemini-cli"
+        die(f"{name} failed (exit {r.returncode}): {(r.stderr or r.stdout).strip()[-800:]}")
+    return r.stdout.strip(), name
 
 
 def main():
@@ -117,12 +131,12 @@ def main():
     ap.add_argument("--check", action="store_true", help="report which backend is usable and exit")
     a = ap.parse_args()
 
-    key, exe = api_key(), shutil.which("gemini")
+    key, exe = api_key(), shutil.which("agy") or shutil.which("gemini")
     backend = a.backend if a.backend != "auto" else ("api" if key else "cli" if exe else None)
     path = STATE / "sessions" / (re.sub(r"[^\w.-]", "_", a.session) + ".json")
 
     if a.check:
-        print(f"api_key={'yes' if key else 'no'} gemini_cli={exe or 'no'} backend={backend or 'NONE'}")
+        print(f"api_key={'yes' if key else 'no'} cli={exe or 'no'} backend={backend or 'NONE'}")
         sys.exit(0 if backend else 2)
     if a.list_models:
         if not key:
@@ -138,11 +152,11 @@ def main():
             print(f"--- {'CLAUDE' if t['role'] == 'user' else 'GEMINI'} ---\n{t['text']}\n")
         return
     if backend is None:
-        die("no Gemini backend: set GEMINI_API_KEY (or ~/.gemini_api_key) or install the gemini CLI.", 2)
+        die("no Gemini backend: set GEMINI_API_KEY (or ~/.gemini_api_key) or install and sign in to Antigravity CLI (agy).", 2)
     if backend == "api" and not key:
         die("--backend api needs GEMINI_API_KEY.", 2)
     if backend == "cli" and not exe:
-        die("--backend cli needs the gemini CLI on PATH.", 2)
+        die("--backend cli needs agy (or gemini) on PATH.", 2)
 
     if a.input:
         msg = pathlib.Path(a.input).read_text(encoding="utf-8")

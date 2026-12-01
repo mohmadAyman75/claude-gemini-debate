@@ -47,7 +47,7 @@ Then you get the agreed answer, what Gemini changed, what Claude rejected and wh
 
 - **[Claude Code](https://code.claude.com/docs/en/overview)** (recommended), or the Claude app (see [the note below](#use-it-in-the-claude-app)).
 - **Python 3.9 or newer.** Check with `python3 --version` (Windows: `python --version`). Nothing else to install.
-- **One way to reach Gemini:** a Gemini API key, or the Gemini CLI signed in with your Google account.
+- **One way to reach Gemini:** a Gemini API key, or [Antigravity CLI](https://antigravity.google/docs/cli/overview) (`agy`) signed in with your Google account. A Google AI Pro or Ultra subscription works through Antigravity CLI.
 
 ## Install in Claude Code
 
@@ -77,7 +77,7 @@ Want it in one project only? Put the folder in that project's `.claude/skills/` 
 
 ### Step 2: Connect Gemini (pick one)
 
-**Option A: API key (simplest)**
+**Option A: API key**
 
 1. Create a key at [Google AI Studio](https://aistudio.google.com/apikey).
 2. Save it as an environment variable:
@@ -93,12 +93,23 @@ Want it in one project only? Put the folder in that project's `.claude/skills/` 
    ```
 3. Close the terminal and open a new one.
 
-**Option B: Gemini CLI**
+A free key works with `gemini-3.8-flash`. `gemini-4-argon` (the default) needs a key with billing turned on; on a free key the skill switches to Flash by itself.
 
+**Option B: Antigravity CLI (use your Google account, including Google AI Pro / Ultra)**
+
+macOS / Linux:
 ```bash
-npm install -g @google/gemini-cli
-gemini    # sign in with your Google account once, then exit
+curl -fsSL https://antigravity.google/cli/install.sh | bash
 ```
+
+Windows (PowerShell):
+```powershell
+irm https://antigravity.google/cli/install.ps1 | iex
+```
+
+Then open a new terminal, run `agy`, sign in with the Google account you want to use, and exit with `/exit`. Pick the model with `/model` inside `agy`; the skill uses the same one.
+
+> **Gemini CLI users:** since June 18, 2026, Google no longer lets personal accounts (free, Google AI Pro, Ultra) sign in to the old Gemini CLI. You'll see *"This client is no longer supported for Gemini Code Assist for individuals"*. Install Antigravity CLI instead. The skill uses `agy` when it's installed, and falls back to `gemini` only if it isn't.
 
 > Keep your key private. Never paste it into a chat or commit it to Git.
 
@@ -142,7 +153,7 @@ Add them after the command, or say them in plain words.
 |---|---|
 | `--quick` | One review round only, no back-and-forth |
 | `--rounds N` | Maximum number of rounds (default: 5) |
-| `--model NAME` | Gemini model to use (default: `gemini-4-argon`, falls back to `gemini-3.8-flash`) |
+| `--model NAME` | Gemini model to use with an API key (default: `gemini-4-argon`, falls back to `gemini-3.8-flash`). With Antigravity CLI, the model you picked in `agy` is used |
 | `--mode MODE` | `review`, `decide`, `debug`, `brainstorm` or `split` (picked for you if you don't say) |
 
 Example: `/consult-gemini --quick review my README`
@@ -168,7 +179,7 @@ Example: `/consult-gemini --quick review my README`
 - Claude sends Gemini only what the task needs: the question, the relevant code or text, and its own proposal.
 - The skill tells Claude never to send secrets (`.env` files, API keys, passwords) or other people's personal data.
 - Gemini's replies are advice, not commands. Claude never runs anything just because Gemini said so.
-- With the Gemini CLI option, Gemini runs in an empty temporary folder, so it can't read or change your files.
+- With the CLI option, Gemini runs in an empty temporary folder, so it can't read or change your files. Antigravity CLI also runs with `--sandbox`.
 - Debate history stays on your computer in `~/.gemini-consult/sessions/`. Ask Claude to "show the full debate" to read it.
 - Calls to Gemini use your own Google account and quota.
 
@@ -176,7 +187,9 @@ Example: `/consult-gemini --quick review my README`
 
 | Problem | Fix |
 |---|---|
-| `backend=NONE` | The key isn't set, or the terminal is old. Open a new terminal. |
+| `backend=NONE` | No key is set and `agy` isn't installed, or the terminal is old. Open a new terminal. |
+| "This client is no longer supported for Gemini Code Assist for individuals" | The old Gemini CLI no longer accepts personal Google accounts. Install Antigravity CLI (Option B). |
+| `agy` is signed in to the wrong account | Run `agy`, type `/logout`, then `/exit`, run `agy` again and pick the right account in the browser. |
 | `HTTP 404` or "model not found" | Run the script with `--list-models`, then set `GEMINI_MODEL` to one from the list. |
 | `HTTP 429` | Rate limit or quota. Wait a minute, or use `--model gemini-3.8-flash`. |
 | "cannot reach the Gemini API" | Your network blocks Google (common in cloud sandboxes). Run it on your own computer. |
